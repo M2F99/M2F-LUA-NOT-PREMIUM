@@ -1,0 +1,561 @@
+-- M2F-LUA ULTIMATE (النسخة النهائية)
+-- أيقونة على الشمال، FOV دائرة، التحكم في حجم FOV
+
+local player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Camera = workspace.CurrentCamera
+local Mouse = player:GetMouse()
+
+-- ════════════════════════════════════════════
+-- 1. GUI
+-- ════════════════════════════════════════════
+local gui = Instance.new("ScreenGui")
+gui.Name = "M2F_Ultimate"
+gui.Parent = player.PlayerGui
+gui.ResetOnSpawn = false
+
+-- ════════════════════════════════════════════
+-- 2. الأيقونة (على الشمال)
+-- ════════════════════════════════════════════
+local icon = Instance.new("TextButton")
+icon.Size = UDim2.new(0, 50, 0, 50)
+icon.Position = UDim2.new(0, 15, 0, 100)
+icon.BackgroundColor3 = Color3.fromRGB(10, 10, 20)
+icon.BackgroundTransparency = 0.1
+icon.BorderSizePixel = 0
+icon.Text = "M"
+icon.TextColor3 = Color3.fromRGB(0, 255, 200)
+icon.TextScaled = true
+icon.Font = Enum.Font.GothamBlack
+icon.Parent = gui
+
+local iconCorner = Instance.new("UICorner")
+iconCorner.CornerRadius = UDim.new(1, 0)
+iconCorner.Parent = icon
+
+local iconStroke = Instance.new("UIStroke")
+iconStroke.Color = Color3.fromRGB(0, 255, 200)
+iconStroke.Thickness = 2
+iconStroke.Transparency = 0.3
+iconStroke.Parent = icon
+
+local glow = Instance.new("ImageLabel")
+glow.Size = UDim2.new(1.6, 0, 1.6, 0)
+glow.Position = UDim2.new(-0.3, 0, -0.3, 0)
+glow.BackgroundTransparency = 1
+glow.Image = "rbxassetid://1316042124"
+glow.ImageColor3 = Color3.fromRGB(0, 255, 200)
+glow.ImageTransparency = 0.7
+glow.ZIndex = 0
+glow.Parent = icon
+
+-- ════════════════════════════════════════════
+-- 3. القائمة الرئيسية (جنب الأيقونة)
+-- ════════════════════════════════════════════
+local menu = Instance.new("Frame")
+menu.Size = UDim2.new(0, 320, 0, 400)
+menu.Position = UDim2.new(0, 70, 0, 100)
+menu.BackgroundColor3 = Color3.fromRGB(8, 8, 18)
+menu.BackgroundTransparency = 0.08
+menu.BorderSizePixel = 0
+menu.Visible = false
+menu.Parent = gui
+menu.Active = true
+menu.Draggable = true
+
+local menuCorner = Instance.new("UICorner")
+menuCorner.CornerRadius = UDim.new(0, 16)
+menuCorner.Parent = menu
+
+local glassBg = Instance.new("ImageLabel")
+glassBg.Size = UDim2.new(1, 0, 1, 0)
+glassBg.Position = UDim2.new(0, 0, 0, 0)
+glassBg.BackgroundTransparency = 1
+glassBg.Image = "rbxassetid://1316042124"
+glassBg.ImageColor3 = Color3.fromRGB(255, 255, 255)
+glassBg.ImageTransparency = 0.94
+glassBg.Parent = menu
+
+local menuStroke = Instance.new("UIStroke")
+menuStroke.Color = Color3.fromRGB(0, 255, 200)
+menuStroke.Thickness = 2
+menuStroke.Transparency = 0.25
+menuStroke.Parent = menu
+
+-- ════════════════════════════════════════════
+-- 4. العنوان
+-- ════════════════════════════════════════════
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Position = UDim2.new(0, 0, 0, 10)
+title.BackgroundTransparency = 1
+title.Text = "M2F LUA"
+title.TextColor3 = Color3.fromRGB(0, 255, 200)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.Parent = menu
+
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(0.6, 0, 0, 2)
+divider.Position = UDim2.new(0.2, 0, 0.16, 0)
+divider.BackgroundColor3 = Color3.fromRGB(0, 255, 200)
+divider.BackgroundTransparency = 0.5
+divider.Parent = menu
+
+-- ════════════════════════════════════════════
+-- 5. FPS
+-- ════════════════════════════════════════════
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(0, 60, 0, 20)
+fpsLabel.Position = UDim2.new(0.78, 0, 0.02, 0)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Text = "0 FPS"
+fpsLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
+fpsLabel.TextScaled = true
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.Parent = menu
+
+-- ════════════════════════════════════════════
+-- 6. الأزرار
+-- ════════════════════════════════════════════
+local function makeBtn(text, y)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0.88, 0, 0, 35)
+    btn.Position = UDim2.new(0.06, 0, y, 0)
+    btn.BackgroundColor3 = Color3.fromRGB(18, 18, 32)
+    btn.BackgroundTransparency = 0.2
+    btn.BorderSizePixel = 0
+    btn.Text = text .. " [OFF]"
+    btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    btn.TextScaled = true
+    btn.Font = Enum.Font.GothamBold
+    local bcorner = Instance.new("UICorner")
+    bcorner.CornerRadius = UDim.new(0, 10)
+    bcorner.Parent = btn
+    local btnStroke = Instance.new("UIStroke")
+    btnStroke.Color = Color3.fromRGB(0, 255, 200)
+    btnStroke.Thickness = 1.5
+    btnStroke.Transparency = 0.4
+    btnStroke.Parent = btn
+    btn.Parent = menu
+    return btn
+end
+
+local voidBtn = makeBtn("VOID SPAM", 0.20)
+local tpBtn = makeBtn("TP", 0.35)
+local kickBtn = makeBtn("KICKOUT", 0.50)
+
+-- ════════════════════════════════════════════
+-- 7. زر SHOW FOV
+-- ════════════════════════════════════════════
+local fovToggleBtn = Instance.new("TextButton")
+fovToggleBtn.Size = UDim2.new(0.88, 0, 0, 35)
+fovToggleBtn.Position = UDim2.new(0.06, 0, 0.65, 0)
+fovToggleBtn.BackgroundColor3 = Color3.fromRGB(18, 18, 32)
+fovToggleBtn.BackgroundTransparency = 0.2
+fovToggleBtn.BorderSizePixel = 0
+fovToggleBtn.Text = "SHOW FOV [OFF]"
+fovToggleBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+fovToggleBtn.TextScaled = true
+fovToggleBtn.Font = Enum.Font.GothamBold
+local fovCorner = Instance.new("UICorner")
+fovCorner.CornerRadius = UDim.new(0, 10)
+fovCorner.Parent = fovToggleBtn
+local fovStroke = Instance.new("UIStroke")
+fovStroke.Color = Color3.fromRGB(0, 255, 200)
+fovStroke.Thickness = 1.5
+fovStroke.Transparency = 0.4
+fovStroke.Parent = fovToggleBtn
+fovToggleBtn.Parent = menu
+
+-- ════════════════════════════════════════════
+-- 8. FOV RANGE (Slider للتحكم في الحجم)
+-- ════════════════════════════════════════════
+local fovRangeFrame = Instance.new("Frame")
+fovRangeFrame.Size = UDim2.new(0.88, 0, 0, 35)
+fovRangeFrame.Position = UDim2.new(0.06, 0, 0.80, 0)
+fovRangeFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 32)
+fovRangeFrame.BackgroundTransparency = 0.2
+fovRangeFrame.BorderSizePixel = 0
+fovRangeFrame.Parent = menu
+
+local fovRangeCorner = Instance.new("UICorner")
+fovRangeCorner.CornerRadius = UDim.new(0, 10)
+fovRangeCorner.Parent = fovRangeFrame
+
+local fovRangeStroke = Instance.new("UIStroke")
+fovRangeStroke.Color = Color3.fromRGB(0, 255, 200)
+fovRangeStroke.Thickness = 1.5
+fovRangeStroke.Transparency = 0.4
+fovRangeStroke.Parent = fovRangeFrame
+
+-- نص FOV RANGE
+local fovLabel = Instance.new("TextLabel")
+fovLabel.Size = UDim2.new(0.5, 0, 1, 0)
+fovLabel.Position = UDim2.new(0.03, 0, 0, 0)
+fovLabel.BackgroundTransparency = 1
+fovLabel.Text = "FOV RANGE: 150"
+fovLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+fovLabel.TextScaled = true
+fovLabel.Font = Enum.Font.GothamBold
+fovLabel.TextXAlignment = Enum.TextXAlignment.Left
+fovLabel.Parent = fovRangeFrame
+
+-- زر ناقص
+local minusBtn = Instance.new("TextButton")
+minusBtn.Size = UDim2.new(0.12, 0, 0.7, 0)
+minusBtn.Position = UDim2.new(0.72, 0, 0.15, 0)
+minusBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+minusBtn.BackgroundTransparency = 0.3
+minusBtn.BorderSizePixel = 0
+minusBtn.Text = "-"
+minusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minusBtn.TextScaled = true
+minusBtn.Font = Enum.Font.GothamBold
+local minusCorner = Instance.new("UICorner")
+minusCorner.CornerRadius = UDim.new(0, 6)
+minusCorner.Parent = minusBtn
+minusBtn.Parent = fovRangeFrame
+
+-- زر زائد
+local plusBtn = Instance.new("TextButton")
+plusBtn.Size = UDim2.new(0.12, 0, 0.7, 0)
+plusBtn.Position = UDim2.new(0.85, 0, 0.15, 0)
+plusBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+plusBtn.BackgroundTransparency = 0.3
+plusBtn.BorderSizePixel = 0
+plusBtn.Text = "+"
+plusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+plusBtn.TextScaled = true
+plusBtn.Font = Enum.Font.GothamBold
+local plusCorner = Instance.new("UICorner")
+plusCorner.CornerRadius = UDim.new(0, 6)
+plusCorner.Parent = plusBtn
+plusBtn.Parent = fovRangeFrame
+
+-- ════════════════════════════════════════════
+-- 9. متغيرات FOV
+-- ════════════════════════════════════════════
+local fovSize = 150
+local fovCircle = nil
+local fovVisible = false
+
+-- دالة إنشاء دائرة FOV
+local function createFOVCircle()
+    if fovCircle then fovCircle:Destroy() end
+    fovCircle = Instance.new("ImageLabel")
+    fovCircle.Size = UDim2.new(0, fovSize * 2, 0, fovSize * 2)
+    fovCircle.Position = UDim2.new(0.5, -fovSize, 0.5, -fovSize)
+    fovCircle.BackgroundTransparency = 1
+    fovCircle.Image = "rbxassetid://1316042124"
+    fovCircle.ImageColor3 = Color3.fromRGB(0, 255, 200)
+    fovCircle.ImageTransparency = 0.5
+    fovCircle.ZIndex = 999
+    fovCircle.Visible = fovVisible
+    fovCircle.Parent = gui
+end
+
+-- تحديث دائرة FOV
+local function updateFOV()
+    if fovCircle then
+        fovCircle.Size = UDim2.new(0, fovSize * 2, 0, fovSize * 2)
+        fovCircle.Position = UDim2.new(0.5, -fovSize, 0.5, -fovSize)
+    end
+    fovLabel.Text = "FOV RANGE: " .. fovSize
+end
+
+-- ════════════════════════════════════════════
+-- 10. وظيفة FOV Toggle
+-- ════════════════════════════════════════════
+local fovState = false
+fovToggleBtn.MouseButton1Click:Connect(function()
+    fovState = not fovState
+    fovToggleBtn.Text = "SHOW FOV [" .. (fovState and "ON" or "OFF") .. "]"
+    fovToggleBtn.BackgroundColor3 = fovState and Color3.fromRGB(0, 180, 80) or Color3.fromRGB(18, 18, 32)
+    fovToggleBtn.TextColor3 = fovState and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(200, 200, 200)
+    
+    fovVisible = fovState
+    if fovCircle then
+        fovCircle.Visible = fovState
+    else
+        createFOVCircle()
+    end
+end)
+
+-- ════════════════════════════════════════════
+-- 11. التحكم في حجم FOV
+-- ════════════════════════════════════════════
+plusBtn.MouseButton1Click:Connect(function()
+    fovSize = math.min(fovSize + 10, 300)
+    updateFOV()
+end)
+
+minusBtn.MouseButton1Click:Connect(function()
+    fovSize = math.max(fovSize - 10, 30)
+    updateFOV()
+end)
+
+-- ════════════════════════════════════════════
+-- 12. تحديث FPS
+-- ════════════════════════════════════════════
+local fpsCount = 0
+local fpsTimer = 0
+RunService.Heartbeat:Connect(function(delta)
+    fpsCount = fpsCount + 1
+    fpsTimer = fpsTimer + delta
+    if fpsTimer >= 1 then
+        fpsLabel.Text = math.floor(fpsCount / fpsTimer) .. " FPS"
+        fpsCount = 0
+        fpsTimer = 0
+    end
+end)
+
+-- ════════════════════════════════════════════
+-- 13. وظائف اللعبة
+-- ════════════════════════════════════════════
+local voidState, voidConn = false, nil
+local tpState, tpConn = false, nil
+local aimState, aimConn = false, nil
+
+-- VOID SPAM
+voidBtn.MouseButton1Click:Connect(function()
+    voidState = not voidState
+    voidBtn.Text = "VOID SPAM [" .. (voidState and "ON" or "OFF") .. "]"
+    voidBtn.BackgroundColor3 = voidState and Color3.fromRGB(0, 180, 80) or Color3.fromRGB(18, 18, 32)
+    voidBtn.TextColor3 = voidState and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(200, 200, 200)
+    if voidConn then voidConn:Disconnect(); voidConn = nil end
+    if voidState then
+        voidConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if c and c.PrimaryPart then
+                c:SetPrimaryPartCFrame(CFrame.new(
+                    math.random(-99999999, 99999999),
+                    math.random(100, 99999999),
+                    math.random(-99999999, 99999999)
+                ) * CFrame.Angles(math.random(0,6.28), math.random(0,6.28), 0))
+                if c:FindFirstChild("Humanoid") then
+                    c.Humanoid.PlatformStand = true
+                end
+            end
+        end)
+    end
+end)
+
+-- TP
+tpBtn.MouseButton1Click:Connect(function()
+    tpState = not tpState
+    tpBtn.Text = "TP [" .. (tpState and "ON" or "OFF") .. "]"
+    tpBtn.BackgroundColor3 = tpState and Color3.fromRGB(0, 180, 80) or Color3.fromRGB(18, 18, 32)
+    tpBtn.TextColor3 = tpState and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(200, 200, 200)
+    if tpConn then tpConn:Disconnect(); tpConn = nil end
+    if tpState then
+        tpConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if not c or not c.PrimaryPart then return end
+            local target, d = nil, math.huge
+            for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+                if plr ~= player and plr.Character and plr.Character.PrimaryPart then
+                    local dist = (plr.Character.PrimaryPart.Position - c.PrimaryPart.Position).Magnitude
+                    if dist < d then d = dist; target = plr end
+                end
+            end
+            if target and target.Character and target.Character.PrimaryPart then
+                local p = target.Character.PrimaryPart.Position
+                c:SetPrimaryPartCFrame(CFrame.new(p - target.Character.PrimaryPart.CFrame.LookVector * 0.2, p))
+            end
+        end)
+    end
+end)
+
+-- KICKOUT
+kickBtn.MouseButton1Click:Connect(function()
+    kickBtn.Text = "KICKOUT [ON]"
+    kickBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+    kickBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+    local target, d = nil, math.huge
+    local c = player.Character
+    for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character.PrimaryPart and c and c.PrimaryPart then
+            local dist = (plr.Character.PrimaryPart.Position - c.PrimaryPart.Position).Magnitude
+            if dist < d then d = dist; target = plr end
+        end
+    end
+    if not target then target = player end
+    if target and target.Character and target.Character.PrimaryPart then
+        local pos = target.Character.PrimaryPart.Position
+        for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+            if plr ~= target and plr.Character and plr.Character.PrimaryPart then
+                plr.Character:SetPrimaryPartCFrame(CFrame.new(pos + Vector3.new(math.random(-5,5),0,math.random(-5,5))))
+            end
+        end
+        if player.Character and player.Character.PrimaryPart then
+            player.Character:SetPrimaryPartCFrame(CFrame.new(pos + Vector3.new(0,0,-2)))
+        end
+    end
+    task.wait(0.5)
+    kickBtn.Text = "KICKOUT [OFF]"
+    kickBtn.BackgroundColor3 = Color3.fromRGB(18, 18, 32)
+    kickBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+end)
+
+-- SILENT AIM (مربوط بـ FOV)
+local aimState, aimConn = false, nil
+local aimBtn = makeBtn("SILENT AIM", 0.50)  -- نضع زر Silent Aim فوق FOV
+
+aimBtn.MouseButton1Click:Connect(function()
+    aimState = not aimState
+    aimBtn.Text = "SILENT AIM [" .. (aimState and "ON" or "OFF") .. "]"
+    aimBtn.BackgroundColor3 = aimState and Color3.fromRGB(0, 180, 80) or Color3.fromRGB(18, 18, 32)
+    aimBtn.TextColor3 = aimState and Color3.fromRGB(0, 255, 150) or Color3.fromRGB(200, 200, 200)
+    if aimConn then aimConn:Disconnect(); aimConn = nil end
+    if aimState then
+        aimConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if not c or not c.PrimaryPart then return end
+            local target, bestDist = nil, math.huge
+            for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+                if plr ~= player and plr.Character and plr.Character.PrimaryPart then
+                    local pos = plr.Character.PrimaryPart.Position
+                    local screenPos, onScreen = Camera:WorldToScreenPoint(pos)
+                    if onScreen then
+                        local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                        local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+                        if dist < fovSize then
+                            local realDist = (pos - c.PrimaryPart.Position).Magnitude
+                            if realDist < bestDist then bestDist = realDist; target = plr end
+                        end
+                    end
+                end
+            end
+            if target and target.Character and target.Character.PrimaryPart then
+                Mouse.Hit = CFrame.new(Mouse.Hit.Position, target.Character.PrimaryPart.Position)
+            end
+        end)
+    end
+end)
+
+-- ════════════════════════════════════════════
+-- 14. إعادة التشغيل التلقائي
+-- ════════════════════════════════════════════
+local function onRespawn()
+    if voidState then
+        voidBtn.Text = "VOID SPAM [ON]"
+        voidBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+        voidBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+        if voidConn then voidConn:Disconnect(); voidConn = nil end
+        voidConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if c and c.PrimaryPart then
+                c:SetPrimaryPartCFrame(CFrame.new(
+                    math.random(-99999999, 99999999),
+                    math.random(100, 99999999),
+                    math.random(-99999999, 99999999)
+                ) * CFrame.Angles(math.random(0,6.28), math.random(0,6.28), 0))
+                if c:FindFirstChild("Humanoid") then
+                    c.Humanoid.PlatformStand = true
+                end
+            end
+        end)
+    end
+    if tpState then
+        tpBtn.Text = "TP [ON]"
+        tpBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+        tpBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+        if tpConn then tpConn:Disconnect(); tpConn = nil end
+        tpConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if not c or not c.PrimaryPart then return end
+            local target, d = nil, math.huge
+            for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+                if plr ~= player and plr.Character and plr.Character.PrimaryPart then
+                    local dist = (plr.Character.PrimaryPart.Position - c.PrimaryPart.Position).Magnitude
+                    if dist < d then d = dist; target = plr end
+                end
+            end
+            if target and target.Character and target.Character.PrimaryPart then
+                local p = target.Character.PrimaryPart.Position
+                c:SetPrimaryPartCFrame(CFrame.new(p - target.Character.PrimaryPart.CFrame.LookVector * 0.2, p))
+            end
+        end)
+    end
+    if aimState then
+        aimBtn.Text = "SILENT AIM [ON]"
+        aimBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 80)
+        aimBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+        if aimConn then aimConn:Disconnect(); aimConn = nil end
+        aimConn = RunService.Heartbeat:Connect(function()
+            local c = player.Character
+            if not c or not c.PrimaryPart then return end
+            local target, bestDist = nil, math.huge
+            for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+                if plr ~= player and plr.Character and plr.Character.PrimaryPart then
+                    local pos = plr.Character.PrimaryPart.Position
+                    local screenPos, onScreen = Camera:WorldToScreenPoint(pos)
+                    if onScreen then
+                        local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                        local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+                        if dist < fovSize then
+                            local realDist = (pos - c.PrimaryPart.Position).Magnitude
+                            if realDist < bestDist then bestDist = realDist; target = plr end
+                        end
+                    end
+                end
+            end
+            if target and target.Character and target.Character.PrimaryPart then
+                Mouse.Hit = CFrame.new(Mouse.Hit.Position, target.Character.PrimaryPart.Position)
+            end
+        end)
+    end
+end
+
+player.CharacterAdded:Connect(onRespawn)
+task.wait(0.5)
+if player.Character then onRespawn() end
+
+-- ════════════════════════════════════════════
+-- 15. فتح القائمة
+-- ════════════════════════════════════════════
+local menuOpen = false
+icon.MouseButton1Click:Connect(function()
+    menuOpen = not menuOpen
+    menu.Visible = menuOpen
+    if menuOpen then
+        menu.Size = UDim2.new(0, 0, 0, 400)
+        TweenService:Create(menu, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+            Size = UDim2.new(0, 320, 0, 400)
+        }):Play()
+    end
+end)
+
+-- ════════════════════════════════════════════
+-- 16. سحب الأيقونة
+-- ════════════════════════════════════════════
+local drag = false
+local dragStart, startPos
+icon.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then
+        drag = true
+        dragStart = i.Position
+        startPos = icon.Position
+    end
+end)
+icon.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then
+        drag = false
+    end
+end)
+UserInputService.InputChanged:Connect(function(i)
+    if drag and i.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = i.Position - dragStart
+        icon.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- إنشاء دائرة FOV في البداية
+createFOVCircle()
+
+print("✅ M2F LUA ULTIMATE FINAL LOADED")
+print("🎯 CLICK M TO OPEN MENU")
+print("🎯 FOV CONTROLS: SHOW FOV + +/- BUTTONS")
